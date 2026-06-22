@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+    html {
+        font-size: 17px;
+    }
+
+    body {
+        font-size: 1.05rem;
+    }
+
+    .text-xs  { font-size: 0.875rem !important; }
+    .text-sm  { font-size: 1rem     !important; }
+    .text-base{ font-size: 1.1rem   !important; }
+
+    table td, table th {
+        font-size: 1rem !important;
+    }
+
+    input, select, textarea, button {
+        font-size: 1rem !important;
+    }
+}
+
+@layer components {
+    button.bg-white {
+        @apply border border-gray-300 shadow-sm;
+    }
+}

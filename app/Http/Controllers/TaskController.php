@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Task;
+use App\Models\Project;
+use App\Models\Employee;
+use Illuminate\Http\Request;
+
+class TaskController extends Controller
+{
+    public function index()
+    {
+        $user = auth()->user();
+
+        // Admin e manager veem todas as tarefas
+        // Demais funcionários veem apenas as suas
+        $tasks = Task::with('project', 'employee', 'contentType')
+            ->when(!$user->isAdmin() && $user->role !== 'manager', function ($query) use ($user) {
+                $query->where('employee_id', $user->id);
+            })
+            ->orderBy('due_date')
+            ->paginate(10);
+
+        return view('tasks.index', compact('tasks'));
+    }
+
+    public function create()
+    {
+        $projects     = Project::with('client')->where('status', 'Em andamento')->orderBy('title')->get();
+    $employees    = Employee::where('is_active', true)->orderBy('name')->get();
+    $contentTypes = \App\Models\ContentType::where('is_active', true)->orderBy('name')->get();
+    return view('tasks.create', compact('projects', 'employees', 'contentTypes'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+    'project_id'       => 'required|exists:projects,id',
+    'employee_id'      => 'required|exists:employees,id',
+    'title'            => 'required|string|max:255',
+    'description'      => 'nullable|string',
+    'content_type_id'  => 'required|exists:content_types,id',
+    'due_date'         => 'nullable|date',
+    'drive_link'       => 'nullable|url|max:500',
+]);
+
+Task::create([
+    'project_id'             => $request->project_id,
+    'employee_id'            => $request->employee_id,
+    'title'                  => $request->title,
+    'description'            => $request->description,
+    'content_type_id'        => $request->content_type_id,
+    'due_date'               => $request->due_date,
+    'drive_link'             => $request->drive_link,
+    'client_approval_status' => 'Pendente',
+]);
+
+        return redirect()->route('tasks.index')
+            ->with('success', 'Tarefa criada com sucesso.');
+    }
+
+    public function show(Task $task)
+{
+    $task->load('project.client', 'employee', 'comments.employee', 'history.employee', 'contentType');
+    return view('tasks.show', compact('task'));
+}
+
+    public function edit(Task $task)
+{
+    $projects     = Project::with('client')->orderBy('title')->get();
+    $employees    = Employee::where('is_active', true)->orderBy('name')->get();
+    $contentTypes = \App\Models\ContentType::where('is_active', true)->orderBy('name')->get();
+    return view('tasks.edit', compact('task', 'projects', 'employees', 'contentTypes'));
+}
+
+    public function update(Request $request, Task $task)
+    {
+        $request->validate([
+    'project_id'             => 'required|exists:projects,id',
+    'employee_id'            => 'required|exists:employees,id',
+    'title'                  => 'required|string|max:255',
+    'description'            => 'nullable|string',
+    'content_type_id'        => 'required|exists:content_types,id',
+    'due_date'               => 'nullable|date',
+    'drive_link'             => 'nullable|url|max:500',
+    'client_approval_status' => 'required|in:Pendente,Aprovado,Rejeitado',
+    'client_feedback'        => 'nullable|string',
+]);
+
+        // Registra no histórico os campos alterados
+        $fields = ['title', 'description', 'content_type_id', 'due_date', 'client_approval_status'];
+        foreach ($fields as $field) {
+            if ($task->$field != $request->$field) {
+                $task->history()->create([
+                    'employee_id'  => auth()->id(),
+                    'field_changed'=> $field,
+                    'old_value'    => $task->$field,
+                    'new_value'    => $request->$field,
+                ]);
+            }
+        }
+
+        // Marca approved_at se status mudou para Aprovado
+        $approvedAt = $task->approved_at;
+        if ($request->client_approval_status === 'Aprovado' && !$task->approved_at) {
+            $approvedAt = now();
+        }
+
+        $task->update([
+    'project_id'            => $request->project_id,
+    'employee_id'           => $request->employee_id,
+    'title'                 => $request->title,
+    'description'           => $request->description,
+    'content_type'          => $request->content_type,
+    'due_date'              => $request->due_date,
+    'drive_link'            => $request->drive_link,
+    'client_approval_status'=> $request->client_approval_status,
+    'client_feedback'       => $request->client_feedback,
+    'approved_at'           => $approvedAt,
+]);
+
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Tarefa atualizada com sucesso.');
+    }
+
+    public function destroy(Task $task)
+    {
+        $task->delete();
+
+        return redirect()->route('tasks.index')
+            ->with('success', 'Tarefa removida com sucesso.');
+    }
+
+    // Marca a tarefa como publicada
+    public function publish(Task $task)
+    {
+        $task->update(['published_at' => now()]);
+
+        return redirect()->route('tasks.show', $task)
+            ->with('success', 'Tarefa marcada como publicada.');
+    }
+}
