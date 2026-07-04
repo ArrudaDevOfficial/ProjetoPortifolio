@@ -11,8 +11,18 @@ export default {
 
     theme: {
         extend: {
+            colors: {
+                brand: {
+                    black: '#0a0a0a',
+                    beige: '#f2efe9',
+                    orange: '#ff6b35',
+                    magenta: '#e8348f',
+                    purple: '#5b3df0',
+                },
+            },
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                display: ['Anton', ...defaultTheme.fontFamily.sans],
             },
         },
     },
