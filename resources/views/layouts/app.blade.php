@@ -7,11 +7,12 @@
     <title>SGT - RafaMarketingg</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=anton:400&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
-        #sidebar { transition: width 0.25s ease, opacity 0.25s ease; }
-        #main-content { transition: margin-left 0.25s ease; }
-        .sidebar-label { transition: opacity 0.2s ease; }
+        #sidebar { transition: width 0.25s var(--ease-brand), opacity 0.25s var(--ease-brand); }
+        #main-content { transition: margin-left 0.25s var(--ease-brand); }
+        .sidebar-label { transition: opacity 0.2s var(--ease-brand); }
     </style>
 </head>
 <body class="font-sans antialiased bg-brand-beige">
@@ -169,9 +170,10 @@
 
         @isset($header)
             <header class="bg-white shadow">
-                <div class="max-w-7xl mx-auto py-4 px-6">
+                <div class="max-w-7xl mx-auto py-4 px-6 font-display">
                     {{ $header }}
                 </div>
+                <div class="accent-bar"></div>
             </header>
         @endisset
 
