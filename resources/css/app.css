@@ -4,6 +4,7 @@
 @layer base {
     html {
         font-size: 17px;
+        --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     body {
@@ -26,5 +27,20 @@
 @layer components {
     button.bg-white {
         @apply border border-gray-300 shadow-sm;
+    }
+
+    .brand-gradient {
+        background: linear-gradient(135deg,
+            theme('colors.brand.orange'),
+            theme('colors.brand.magenta'),
+            theme('colors.brand.purple'));
+    }
+
+    .accent-bar {
+        height: 3px;
+        background: linear-gradient(90deg,
+            theme('colors.brand.orange'),
+            theme('colors.brand.magenta'),
+            theme('colors.brand.purple'));
     }
 }
