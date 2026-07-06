@@ -9,22 +9,6 @@ use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
-    public function index()
-    {
-        $user = auth()->user();
-
-        // Admin e manager veem todas as tarefas
-        // Demais funcionários veem apenas as suas
-        $tasks = Task::with('project', 'employee', 'contentType')
-            ->when(!$user->isAdmin() && $user->role !== 'manager', function ($query) use ($user) {
-                $query->where('employee_id', $user->id);
-            })
-            ->orderBy('due_date')
-            ->paginate(10);
-
-        return view('tasks.index', compact('tasks'));
-    }
-
     public function create()
     {
         $projects     = Project::with('client')->where('status', 'Em andamento')->orderBy('title')->get();

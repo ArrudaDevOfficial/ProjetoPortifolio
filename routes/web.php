@@ -14,6 +14,7 @@ use App\Http\Controllers\ProductivityController;
 use App\Http\Controllers\TaskTimeEstimateController;
 use App\Http\Controllers\ContentTypeController;
 use App\Http\Controllers\TaskColumnController;
+use App\Http\Controllers\TaskBoardController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -40,10 +41,13 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     // Rotas para todos os funcionários autenticados
     Route::middleware(['role:admin,manager,designer,copywriter,editor'])->group(function () {
         Route::resource('projects', ProjectController::class);
-        Route::resource('tasks', TaskController::class);
+        Route::resource('tasks', TaskController::class)->except(['index']);
         Route::patch('tasks/{task}/publish', [TaskController::class, 'publish'])->name('tasks.publish');
 
         Route::prefix('tasks')->name('tasks.')->group(function () {
+            Route::get('/', [TaskBoardController::class, 'index'])->name('index');
+            Route::get('/board/{project}', [TaskBoardController::class, 'show'])->name('board');
+
             Route::middleware(['role:admin,manager'])->group(function () {
                 Route::post('/columns', [TaskColumnController::class, 'store'])->name('columns.store');
                 Route::patch('/columns/{column}', [TaskColumnController::class, 'update'])->name('columns.update');

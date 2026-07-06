@@ -1,0 +1,65 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\Project;
+use App\Models\Task;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TaskBoardControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_index_lists_only_accessible_projects_for_non_admin(): void
+    {
+        $designer = Employee::factory()->create(['role' => 'designer']);
+        $projectWithTask = Project::factory()->create();
+        $projectWithoutTask = Project::factory()->create();
+        Task::factory()->create(['project_id' => $projectWithTask->id, 'employee_id' => $designer->id]);
+        Task::factory()->create(['project_id' => $projectWithoutTask->id]);
+
+        $response = $this->actingAs($designer)->get(route('tasks.index'));
+
+        $response->assertOk();
+        $response->assertSee($projectWithTask->title);
+        $response->assertDontSee($projectWithoutTask->title);
+    }
+
+    public function test_opening_a_board_without_columns_seeds_four_default_columns(): void
+    {
+        $admin = Employee::factory()->create(['role' => 'admin']);
+        $project = Project::factory()->create();
+        $existingTask = Task::factory()->create(['project_id' => $project->id]);
+
+        $response = $this->actingAs($admin)->get(route('tasks.board', $project));
+
+        $response->assertOk();
+        $this->assertEquals(4, $project->taskColumns()->count());
+        $firstColumn = $project->taskColumns()->orderBy('position')->first();
+        $this->assertEquals('A Fazer', $firstColumn->title);
+        $this->assertEquals($firstColumn->id, $existingTask->fresh()->column_id);
+    }
+
+    public function test_employee_without_a_task_on_the_project_cannot_open_the_board(): void
+    {
+        $designer = Employee::factory()->create(['role' => 'designer']);
+        $project = Project::factory()->create();
+
+        $response = $this->actingAs($designer)->get(route('tasks.board', $project));
+
+        $response->assertForbidden();
+    }
+
+    public function test_employee_with_a_task_on_the_project_can_open_the_board(): void
+    {
+        $designer = Employee::factory()->create(['role' => 'designer']);
+        $project = Project::factory()->create();
+        Task::factory()->create(['project_id' => $project->id, 'employee_id' => $designer->id]);
+
+        $response = $this->actingAs($designer)->get(route('tasks.board', $project));
+
+        $response->assertOk();
+    }
+}
