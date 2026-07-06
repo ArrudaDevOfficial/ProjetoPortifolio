@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import Column from './Column.jsx';
+import TaskModal from './TaskModal.jsx';
 import { createColumn, moveTask } from './api.js';
 
 export default function KanbanBoard({ project, columns: initialColumns, employees, content_types: contentTypes, is_admin_or_manager: isAdminOrManager }) {
@@ -101,6 +102,10 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
                     ))}
                 </div>
             </DndContext>
+
+            {openTask && (
+                <TaskModal task={openTask} onClose={() => setOpenTask(null)} />
+            )}
         </div>
     );
 }
