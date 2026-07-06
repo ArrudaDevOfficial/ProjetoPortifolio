@@ -15,6 +15,7 @@ use App\Http\Controllers\TaskTimeEstimateController;
 use App\Http\Controllers\ContentTypeController;
 use App\Http\Controllers\TaskColumnController;
 use App\Http\Controllers\TaskBoardController;
+use App\Http\Controllers\TaskMoveController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -47,6 +48,7 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
         Route::prefix('tasks')->name('tasks.')->group(function () {
             Route::get('/', [TaskBoardController::class, 'index'])->name('index');
             Route::get('/board/{project}', [TaskBoardController::class, 'show'])->name('board');
+            Route::patch('/{task}/move', [TaskMoveController::class, 'move'])->name('move');
 
             Route::middleware(['role:admin,manager'])->group(function () {
                 Route::post('/columns', [TaskColumnController::class, 'store'])->name('columns.store');
