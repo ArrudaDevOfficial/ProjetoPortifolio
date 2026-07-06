@@ -13,6 +13,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ProductivityController;
 use App\Http\Controllers\TaskTimeEstimateController;
 use App\Http\Controllers\ContentTypeController;
+use App\Http\Controllers\TaskColumnController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -41,6 +42,15 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
         Route::resource('projects', ProjectController::class);
         Route::resource('tasks', TaskController::class);
         Route::patch('tasks/{task}/publish', [TaskController::class, 'publish'])->name('tasks.publish');
+
+        Route::prefix('tasks')->name('tasks.')->group(function () {
+            Route::middleware(['role:admin,manager'])->group(function () {
+                Route::post('/columns', [TaskColumnController::class, 'store'])->name('columns.store');
+                Route::patch('/columns/{column}', [TaskColumnController::class, 'update'])->name('columns.update');
+                Route::delete('/columns/{column}', [TaskColumnController::class, 'destroy'])->name('columns.destroy');
+            });
+        });
+
         Route::post('comments', [CommentController::class, 'store'])->name('comments.store');
         Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
         Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
