@@ -31,10 +31,15 @@ class TaskBoardController extends Controller
             'position' => $position === null ? 0 : $position + 1,
         ]);
 
+        $task->load('employee', 'contentType', 'checklistItems');
+
+        $employee = auth()->user();
+        $isAdminOrManager = in_array($employee->role, ['admin', 'manager']);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Tarefa criada com sucesso.',
-            'data' => ['task' => $task->fresh(['employee', 'contentType'])],
+            'data' => ['task' => $this->serializeTask($task, $isAdminOrManager, $employee->id)],
         ], 201);
     }
 
@@ -77,17 +82,7 @@ class TaskBoardController extends Controller
                     'title' => $column->title,
                     'position' => $column->position,
                     'tasks' => $column->tasks->map(function ($task) use ($isAdminOrManager, $employee) {
-                        return [
-                            'id' => $task->id,
-                            'title' => $task->title,
-                            'position' => $task->position,
-                            'employee' => ['id' => $task->employee->id, 'name' => $task->employee->name],
-                            'content_type' => ['id' => $task->contentType->id, 'name' => $task->contentType->name],
-                            'due_date' => optional($task->due_date)->toDateString(),
-                            'checklist_total' => $task->checklistItems->count(),
-                            'checklist_done' => $task->checklistItems->where('is_done', true)->count(),
-                            'can_edit' => $isAdminOrManager || $task->employee_id === $employee->id,
-                        ];
+                        return $this->serializeTask($task, $isAdminOrManager, $employee->id);
                     })->values(),
                 ];
             });
@@ -101,6 +96,21 @@ class TaskBoardController extends Controller
         ];
 
         return view('tasks.board', compact('project', 'boardData'));
+    }
+
+    private function serializeTask(Task $task, bool $isAdminOrManager, int $employeeId): array
+    {
+        return [
+            'id' => $task->id,
+            'title' => $task->title,
+            'position' => $task->position,
+            'employee' => ['id' => $task->employee->id, 'name' => $task->employee->name],
+            'content_type' => ['id' => $task->contentType->id, 'name' => $task->contentType->name],
+            'due_date' => optional($task->due_date)->toDateString(),
+            'checklist_total' => $task->checklistItems->count(),
+            'checklist_done' => $task->checklistItems->where('is_done', true)->count(),
+            'can_edit' => $isAdminOrManager || $task->employee_id === $employeeId,
+        ];
     }
 
     private function seedDefaultColumns(Project $project): void
