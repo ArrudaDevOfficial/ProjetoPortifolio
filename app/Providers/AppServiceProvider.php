@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Employee;
+use App\Models\Project;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::define('access-project', function (Employee $employee, Project $project) {
+            if (in_array($employee->role, ['admin', 'manager'])) {
+                return true;
+            }
+
+            return $project->tasks()->where('employee_id', $employee->id)->exists();
+        });
     }
 }
