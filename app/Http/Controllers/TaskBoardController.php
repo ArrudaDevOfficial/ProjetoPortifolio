@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreQuickTaskRequest;
 use App\Models\ContentType;
 use App\Models\Employee;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TaskColumn;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -13,6 +16,27 @@ use Illuminate\View\View;
 class TaskBoardController extends Controller
 {
     private const DEFAULT_COLUMNS = ['A Fazer', 'Em Progresso', 'Em Revisão', 'Aprovado'];
+
+    public function quickStore(StoreQuickTaskRequest $request): JsonResponse
+    {
+        $position = Task::where('column_id', $request->column_id)->max('position');
+
+        $task = Task::create([
+            'project_id' => $request->project_id,
+            'column_id' => $request->column_id,
+            'employee_id' => $request->employee_id,
+            'title' => $request->title,
+            'content_type_id' => $request->content_type_id,
+            'client_approval_status' => 'Pendente',
+            'position' => $position === null ? 0 : $position + 1,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Tarefa criada com sucesso.',
+            'data' => ['task' => $task->fresh(['employee', 'contentType'])],
+        ], 201);
+    }
 
     public function index(): View
     {
