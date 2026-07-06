@@ -16,6 +16,7 @@ use App\Http\Controllers\ContentTypeController;
 use App\Http\Controllers\TaskColumnController;
 use App\Http\Controllers\TaskBoardController;
 use App\Http\Controllers\TaskMoveController;
+use App\Http\Controllers\TaskChecklistController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -49,6 +50,10 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
             Route::get('/', [TaskBoardController::class, 'index'])->name('index');
             Route::get('/board/{project}', [TaskBoardController::class, 'show'])->name('board');
             Route::patch('/{task}/move', [TaskMoveController::class, 'move'])->name('move');
+            Route::get('/{task}/checklist', [TaskChecklistController::class, 'index'])->name('checklist.index');
+            Route::post('/{task}/checklist', [TaskChecklistController::class, 'store'])->name('checklist.store');
+            Route::patch('/checklist/{item}', [TaskChecklistController::class, 'update'])->name('checklist.update');
+            Route::delete('/checklist/{item}', [TaskChecklistController::class, 'destroy'])->name('checklist.destroy');
 
             Route::middleware(['role:admin,manager'])->group(function () {
                 Route::post('/columns', [TaskColumnController::class, 'store'])->name('columns.store');
