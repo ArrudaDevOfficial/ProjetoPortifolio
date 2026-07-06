@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'project_id',
         'employee_id',
@@ -18,6 +21,8 @@ class Task extends Model
         'client_feedback',
         'approved_at',
         'published_at',
+        'column_id',
+        'position',
     ];
 
     protected $casts = [
@@ -31,6 +36,17 @@ class Task extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+    public function column()
+    {
+        return $this->belongsTo(TaskColumn::class, 'column_id');
+    }
+
+    public function checklistItems()
+    {
+        return $this->hasMany(TaskChecklistItem::class)->orderBy('position');
+    }
+
     public function contentType()
 {
     return $this->belongsTo(ContentType::class);

@@ -53,4 +53,9 @@ class Project extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    public function taskColumns()
+    {
+        return $this->hasMany(TaskColumn::class);
+    }
 }
