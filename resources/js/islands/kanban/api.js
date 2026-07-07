@@ -35,3 +35,7 @@ export function renameColumn(columnId, title) {
 export function deleteColumn(columnId) {
     return axios.delete(`/tasks/columns/${columnId}`);
 }
+
+export function toggleTaskApproval(taskId) {
+    return axios.patch(`/tasks/${taskId}/approve`);
+}

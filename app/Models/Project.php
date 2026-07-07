@@ -16,11 +16,14 @@ class Project extends Model
         'start_date',
         'end_date',
         'status',
+        'client_approval_status',
+        'approved_at',
     ];
 
     protected $casts = [
-        'start_date' => 'date',
-        'end_date'   => 'date',
+        'start_date'  => 'date',
+        'end_date'    => 'date',
+        'approved_at' => 'datetime',
     ];
 
     // Um projeto pertence a um cliente

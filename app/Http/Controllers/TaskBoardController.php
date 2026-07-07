@@ -109,6 +109,7 @@ class TaskBoardController extends Controller
             'due_date' => optional($task->due_date)->toDateString(),
             'checklist_total' => $task->checklistItems->count(),
             'checklist_done' => $task->checklistItems->where('is_done', true)->count(),
+            'client_approval_status' => $task->client_approval_status,
             'can_edit' => $isAdminOrManager || $task->employee_id === $employeeId,
         ];
     }

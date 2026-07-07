@@ -4,7 +4,7 @@ import { useDroppable } from '@dnd-kit/core';
 import TaskCard from './TaskCard.jsx';
 import { quickCreateTask, renameColumn, deleteColumn } from './api.js';
 
-export default function Column({ column, project, employees, contentTypes, isAdminOrManager, onOpenTask, onTaskCreated, onColumnRenamed, onColumnDeleted }) {
+export default function Column({ column, project, employees, contentTypes, isAdminOrManager, onOpenTask, onTaskCreated, onColumnRenamed, onColumnDeleted, onApprovalToggled }) {
     const [showForm, setShowForm] = useState(false);
     const [title, setTitle] = useState('');
     const [employeeId, setEmployeeId] = useState(employees[0]?.id ?? '');
@@ -73,7 +73,7 @@ export default function Column({ column, project, employees, contentTypes, isAdm
             <SortableContext items={column.tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                 <div ref={setNodeRef}>
                     {column.tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} onOpen={onOpenTask} />
+                        <TaskCard key={task.id} task={task} onOpen={onOpenTask} onApprovalToggled={onApprovalToggled} />
                     ))}
                 </div>
             </SortableContext>

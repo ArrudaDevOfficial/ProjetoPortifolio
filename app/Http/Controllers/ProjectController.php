@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\Client;
 use App\Models\Employee;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
@@ -110,5 +111,21 @@ class ProjectController extends Controller
 
         return redirect()->route('projects.index')
             ->with('success', 'Projeto removido com sucesso.');
+    }
+
+    public function toggleApproval(Project $project): JsonResponse
+    {
+        $newStatus = $project->client_approval_status === 'Aprovado' ? 'Pendente' : 'Aprovado';
+
+        $project->update([
+            'client_approval_status' => $newStatus,
+            'approved_at' => $newStatus === 'Aprovado' ? ($project->approved_at ?? now()) : $project->approved_at,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $newStatus === 'Aprovado' ? 'Projeto aprovado.' : 'Aprovação do projeto revertida.',
+            'data' => ['project' => $project->fresh()],
+        ]);
     }
 }

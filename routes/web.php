@@ -43,8 +43,10 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     // Rotas para todos os funcionários autenticados
     Route::middleware(['role:admin,manager,designer,copywriter,editor'])->group(function () {
         Route::resource('projects', ProjectController::class);
+        Route::patch('projects/{project}/approve', [ProjectController::class, 'toggleApproval'])->name('projects.approve');
         Route::resource('tasks', TaskController::class)->except(['index']);
         Route::patch('tasks/{task}/publish', [TaskController::class, 'publish'])->name('tasks.publish');
+        Route::patch('tasks/{task}/approve', [TaskController::class, 'toggleApproval'])->name('tasks.approve');
 
         Route::prefix('tasks')->name('tasks.')->group(function () {
             Route::get('/', [TaskBoardController::class, 'index'])->name('index');

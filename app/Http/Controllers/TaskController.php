@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Task;
 use App\Models\Project;
 use App\Models\Employee;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
@@ -123,5 +124,28 @@ Task::create([
 
         return redirect()->route('tasks.show', $task)
             ->with('success', 'Tarefa marcada como publicada.');
+    }
+
+    public function toggleApproval(Task $task): JsonResponse
+    {
+        $newStatus = $task->client_approval_status === 'Aprovado' ? 'Pendente' : 'Aprovado';
+
+        $task->history()->create([
+            'employee_id' => auth()->id(),
+            'field_changed' => 'client_approval_status',
+            'old_value' => $task->client_approval_status,
+            'new_value' => $newStatus,
+        ]);
+
+        $task->update([
+            'client_approval_status' => $newStatus,
+            'approved_at' => $newStatus === 'Aprovado' ? ($task->approved_at ?? now()) : $task->approved_at,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $newStatus === 'Aprovado' ? 'Tarefa aprovada.' : 'Aprovação da tarefa revertida.',
+            'data' => ['task' => $task->fresh()],
+        ]);
     }
 }

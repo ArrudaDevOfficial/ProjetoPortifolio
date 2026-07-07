@@ -62,6 +62,15 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
         setColumns((cols) => cols.filter((col) => col.id !== columnId));
     }
 
+    function handleApprovalToggled(taskId, newStatus) {
+        setColumns((cols) => cols.map((col) => ({
+            ...col,
+            tasks: col.tasks.map((t) => (
+                t.id === taskId ? { ...t, client_approval_status: newStatus } : t
+            )),
+        })));
+    }
+
     async function handleCreateColumn(e) {
         e.preventDefault();
         if (!newColumnTitle.trim()) return;
@@ -98,6 +107,7 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
                             onTaskCreated={handleTaskCreated}
                             onColumnRenamed={handleColumnRenamed}
                             onColumnDeleted={handleColumnDeleted}
+                            onApprovalToggled={handleApprovalToggled}
                         />
                     ))}
                 </div>
