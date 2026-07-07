@@ -24,12 +24,12 @@ export function deleteChecklistItem(itemId) {
     return axios.delete(`/tasks/checklist/${itemId}`);
 }
 
-export function createColumn(projectId, title) {
-    return axios.post('/tasks/columns', { project_id: projectId, title });
+export function createColumn({ projectId, boardId }, title, color) {
+    return axios.post('/tasks/columns', { project_id: projectId, board_id: boardId, title, color });
 }
 
-export function renameColumn(columnId, title) {
-    return axios.patch(`/tasks/columns/${columnId}`, { title });
+export function renameColumn(columnId, title, color) {
+    return axios.patch(`/tasks/columns/${columnId}`, { title, color });
 }
 
 export function deleteColumn(columnId) {
@@ -38,4 +38,8 @@ export function deleteColumn(columnId) {
 
 export function toggleTaskApproval(taskId) {
     return axios.patch(`/tasks/${taskId}/approve`);
+}
+
+export function updateTaskDetails(taskId, payload) {
+    return axios.patch(`/tasks/${taskId}/details`, payload);
 }

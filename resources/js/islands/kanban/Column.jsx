@@ -4,23 +4,23 @@ import { useDroppable } from '@dnd-kit/core';
 import TaskCard from './TaskCard.jsx';
 import { quickCreateTask, renameColumn, deleteColumn } from './api.js';
 
-export default function Column({ column, project, employees, contentTypes, isAdminOrManager, onOpenTask, onTaskCreated, onColumnRenamed, onColumnDeleted, onApprovalToggled }) {
+export default function Column({ column, isStandalone, employees, contentTypes, isAdminOrManager, onOpenTask, onTaskCreated, onColumnRenamed, onColumnDeleted, onApprovalToggled, justDroppedId }) {
     const [showForm, setShowForm] = useState(false);
     const [title, setTitle] = useState('');
     const [employeeId, setEmployeeId] = useState(employees[0]?.id ?? '');
     const [contentTypeId, setContentTypeId] = useState(contentTypes[0]?.id ?? '');
     const [editingTitle, setEditingTitle] = useState(false);
     const [columnTitle, setColumnTitle] = useState(column.title);
+    const [columnColor, setColumnColor] = useState(column.color ?? '#5b3df0');
     const { setNodeRef } = useDroppable({ id: `column-${column.id}`, data: { columnId: column.id } });
 
     async function handleCreate(e) {
         e.preventDefault();
         const response = await quickCreateTask({
-            project_id: project.id,
             column_id: column.id,
             title,
             employee_id: employeeId,
-            content_type_id: contentTypeId,
+            ...(isStandalone ? {} : { content_type_id: contentTypeId }),
         });
         onTaskCreated(column.id, response.data.data.task);
         setTitle('');
@@ -29,9 +29,16 @@ export default function Column({ column, project, employees, contentTypes, isAdm
 
     async function handleRename(e) {
         e.preventDefault();
-        const response = await renameColumn(column.id, columnTitle);
-        onColumnRenamed(column.id, response.data.data.column.title);
+        const response = await renameColumn(column.id, columnTitle, columnColor);
+        onColumnRenamed(column.id, response.data.data.column.title, response.data.data.column.color);
         setEditingTitle(false);
+    }
+
+    async function handleColorChange(e) {
+        const nextColor = e.target.value;
+        setColumnColor(nextColor);
+        const response = await renameColumn(column.id, column.title, nextColor);
+        onColumnRenamed(column.id, response.data.data.column.title, response.data.data.column.color);
     }
 
     async function handleDelete() {
@@ -45,8 +52,11 @@ export default function Column({ column, project, employees, contentTypes, isAdm
     }
 
     return (
-        <div className="bg-brand-beige rounded-lg p-3 w-72 flex-shrink-0">
-            <div className="flex items-center justify-between mb-2">
+        <div
+            className="bg-white rounded-lg shadow-md p-3 w-72 flex-shrink-0 transition-colors border-t-4"
+            style={{ borderTopColor: column.color ?? '#5b3df0' }}
+        >
+            <div className="flex items-center justify-between mb-2 gap-2">
                 {editingTitle ? (
                     <form onSubmit={handleRename} className="flex-1">
                         <input
@@ -66,14 +76,30 @@ export default function Column({ column, project, employees, contentTypes, isAdm
                     </h3>
                 )}
                 {isAdminOrManager && (
-                    <button onClick={handleDelete} className="text-xs text-red-500" title="Apagar coluna">×</button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                        <input
+                            type="color"
+                            value={columnColor}
+                            onChange={handleColorChange}
+                            title="Cor da coluna"
+                            className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
+                        />
+                        <button onClick={handleDelete} className="text-xs text-red-500 transition-colors hover:text-red-700" title="Apagar coluna">×</button>
+                    </div>
                 )}
             </div>
 
             <SortableContext items={column.tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                 <div ref={setNodeRef}>
                     {column.tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} onOpen={onOpenTask} onApprovalToggled={onApprovalToggled} />
+                        <TaskCard
+                            key={task.id}
+                            task={task}
+                            isStandalone={isStandalone}
+                            onOpen={onOpenTask}
+                            onApprovalToggled={onApprovalToggled}
+                            justDropped={task.id === justDroppedId}
+                        />
                     ))}
                 </div>
             </SortableContext>
@@ -92,15 +118,17 @@ export default function Column({ column, project, employees, contentTypes, isAdm
                             <option key={emp.id} value={emp.id}>{emp.name}</option>
                         ))}
                     </select>
-                    <select className="w-full text-sm rounded border-gray-300" value={contentTypeId} onChange={(e) => setContentTypeId(e.target.value)}>
-                        {contentTypes.map((ct) => (
-                            <option key={ct.id} value={ct.id}>{ct.name}</option>
-                        ))}
-                    </select>
+                    {!isStandalone && (
+                        <select className="w-full text-sm rounded border-gray-300" value={contentTypeId} onChange={(e) => setContentTypeId(e.target.value)}>
+                            {contentTypes.map((ct) => (
+                                <option key={ct.id} value={ct.id}>{ct.name}</option>
+                            ))}
+                        </select>
+                    )}
                     <button type="submit" className="text-xs text-brand-purple font-semibold">Adicionar</button>
                 </form>
             ) : (
-                <button onClick={() => setShowForm(true)} className="text-xs text-gray-500 mt-2">+ nova tarefa</button>
+                <button onClick={() => setShowForm(true)} className="text-xs text-gray-500 mt-2 transition-colors hover:text-brand-purple">+ nova tarefa</button>
             )}
         </div>
     );

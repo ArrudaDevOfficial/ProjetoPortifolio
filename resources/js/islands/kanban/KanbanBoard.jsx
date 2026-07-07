@@ -1,19 +1,35 @@
 import { useState } from 'react';
-import { DndContext, closestCenter } from '@dnd-kit/core';
+import { DndContext, DragOverlay, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import Column from './Column.jsx';
 import TaskModal from './TaskModal.jsx';
+import TaskCardPreview from './TaskCardPreview.jsx';
 import { createColumn, moveTask } from './api.js';
 
-export default function KanbanBoard({ project, columns: initialColumns, employees, content_types: contentTypes, is_admin_or_manager: isAdminOrManager }) {
+export default function KanbanBoard({ project, board, columns: initialColumns, employees, content_types: contentTypes, is_admin_or_manager: isAdminOrManager }) {
+    const isStandalone = !project;
     const [columns, setColumns] = useState(initialColumns);
     const [openTask, setOpenTask] = useState(null);
     const [newColumnTitle, setNewColumnTitle] = useState('');
+    const [newColumnColor, setNewColumnColor] = useState('#5b3df0');
+    const [activeTask, setActiveTask] = useState(null);
+    const [justDroppedId, setJustDroppedId] = useState(null);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+    );
 
     function findColumnOfTask(taskId) {
         return columns.find((col) => col.tasks.some((t) => t.id === taskId));
     }
 
+    function handleDragStart(event) {
+        const column = findColumnOfTask(event.active.id);
+        const task = column?.tasks.find((t) => t.id === event.active.id);
+        setActiveTask(task ?? null);
+    }
+
     async function handleDragEnd(event) {
+        setActiveTask(null);
         const { active, over } = event;
         if (!over) return;
 
@@ -41,6 +57,9 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
             return col;
         }));
 
+        setJustDroppedId(task.id);
+        setTimeout(() => setJustDroppedId(null), 320);
+
         try {
             await moveTask(task.id, targetColumn.id, targetPosition);
         } catch (error) {
@@ -54,8 +73,8 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
         )));
     }
 
-    function handleColumnRenamed(columnId, title) {
-        setColumns((cols) => cols.map((col) => (col.id === columnId ? { ...col, title } : col)));
+    function handleColumnRenamed(columnId, title, color) {
+        setColumns((cols) => cols.map((col) => (col.id === columnId ? { ...col, title, color } : col)));
     }
 
     function handleColumnDeleted(columnId) {
@@ -74,7 +93,11 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
     async function handleCreateColumn(e) {
         e.preventDefault();
         if (!newColumnTitle.trim()) return;
-        const response = await createColumn(project.id, newColumnTitle);
+        const response = await createColumn(
+            { projectId: project?.id, boardId: board?.id },
+            newColumnTitle,
+            newColumnColor
+        );
         setColumns((cols) => [...cols, { ...response.data.data.column, tasks: [] }]);
         setNewColumnTitle('');
     }
@@ -89,17 +112,30 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
                         value={newColumnTitle}
                         onChange={(e) => setNewColumnTitle(e.target.value)}
                     />
+                    <input
+                        type="color"
+                        value={newColumnColor}
+                        onChange={(e) => setNewColumnColor(e.target.value)}
+                        title="Cor da coluna"
+                        className="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent"
+                    />
                     <button type="submit" className="text-xs text-brand-purple font-semibold">+ nova coluna</button>
                 </form>
             )}
 
-            <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragCancel={() => setActiveTask(null)}
+            >
                 <div className="flex gap-4 overflow-x-auto p-4">
                     {columns.map((column) => (
                         <Column
                             key={column.id}
                             column={column}
-                            project={project}
+                            isStandalone={isStandalone}
                             employees={employees}
                             contentTypes={contentTypes}
                             isAdminOrManager={isAdminOrManager}
@@ -108,13 +144,18 @@ export default function KanbanBoard({ project, columns: initialColumns, employee
                             onColumnRenamed={handleColumnRenamed}
                             onColumnDeleted={handleColumnDeleted}
                             onApprovalToggled={handleApprovalToggled}
+                            justDroppedId={justDroppedId}
                         />
                     ))}
                 </div>
+
+                <DragOverlay>
+                    {activeTask ? <TaskCardPreview task={activeTask} isStandalone={isStandalone} /> : null}
+                </DragOverlay>
             </DndContext>
 
             {openTask && (
-                <TaskModal task={openTask} onClose={() => setOpenTask(null)} />
+                <TaskModal task={openTask} isStandalone={isStandalone} onClose={() => setOpenTask(null)} />
             )}
         </div>
     );
