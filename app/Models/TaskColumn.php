@@ -8,13 +8,20 @@ class TaskColumn extends Model
 {
     protected $fillable = [
         'project_id',
+        'board_id',
         'title',
+        'color',
         'position',
     ];
 
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function board()
+    {
+        return $this->belongsTo(Board::class);
     }
 
     public function tasks()

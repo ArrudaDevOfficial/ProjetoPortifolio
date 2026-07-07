@@ -26,4 +26,14 @@ class BoardTest extends TestCase
 
         $this->assertTrue($board->creator->is($employee));
     }
+
+    public function test_board_has_many_columns(): void
+    {
+        $board = Board::create(['name' => 'Operação dos Clientes', 'color' => '#5b3df0']);
+        $column = \App\Models\TaskColumn::create(['board_id' => $board->id, 'title' => 'Planejamento', 'position' => 0]);
+
+        $this->assertTrue($board->columns->first()->is($column));
+        $this->assertTrue($column->board->is($board));
+        $this->assertNull($column->project_id);
+    }
 }
