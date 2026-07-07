@@ -97,7 +97,6 @@ Task::create([
     'employee_id'           => $request->employee_id,
     'title'                 => $request->title,
     'description'           => $request->description,
-    'content_type'          => $request->content_type,
     'due_date'              => $request->due_date,
     'drive_link'            => $request->drive_link,
     'client_approval_status'=> $request->client_approval_status,
