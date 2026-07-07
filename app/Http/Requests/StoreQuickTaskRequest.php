@@ -2,30 +2,34 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Project;
+use App\Models\TaskColumn;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class StoreQuickTaskRequest extends JsonFormRequest
 {
     public function authorize(): bool
     {
-        $project = Project::find($this->project_id);
+        $column = TaskColumn::find($this->column_id);
 
-        return $project && Gate::allows('access-project', $project);
+        if (!$column) {
+            return false;
+        }
+
+        return Gate::allows('access-project', $column->project);
     }
 
     public function rules(): array
     {
+        $column = TaskColumn::find($this->column_id);
+        $isStandalone = $column && $column->board_id !== null;
+
         return [
-            'project_id' => ['required', 'exists:projects,id'],
-            'column_id' => [
-                'required',
-                Rule::exists('task_columns', 'id')->where('project_id', $this->project_id),
-            ],
+            'column_id' => ['required', 'exists:task_columns,id'],
             'title' => ['required', 'string', 'max:255'],
             'employee_id' => ['required', 'exists:employees,id'],
-            'content_type_id' => ['required', 'exists:content_types,id'],
+            'content_type_id' => $isStandalone
+                ? ['prohibited']
+                : ['required', 'exists:content_types,id'],
         ];
     }
 }

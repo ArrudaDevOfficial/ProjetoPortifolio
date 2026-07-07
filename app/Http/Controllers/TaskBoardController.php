@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreQuickTaskRequest;
+use App\Http\Requests\UpdateTaskDetailsRequest;
 use App\Models\ContentType;
 use App\Models\Employee;
 use App\Models\Project;
@@ -17,12 +18,15 @@ class TaskBoardController extends Controller
 {
     private const DEFAULT_COLUMNS = ['A Fazer', 'Em Progresso', 'Em Revisão', 'Aprovado'];
 
+    private const DEFAULT_COLUMN_COLORS = ['#5b3df0', '#e8348f', '#ff6b35', '#0a0a0a'];
+
     public function quickStore(StoreQuickTaskRequest $request): JsonResponse
     {
+        $column = TaskColumn::findOrFail($request->column_id);
         $position = Task::where('column_id', $request->column_id)->max('position');
 
         $task = Task::create([
-            'project_id' => $request->project_id,
+            'project_id' => $column->project_id,
             'column_id' => $request->column_id,
             'employee_id' => $request->employee_id,
             'title' => $request->title,
@@ -41,6 +45,17 @@ class TaskBoardController extends Controller
             'message' => 'Tarefa criada com sucesso.',
             'data' => ['task' => $this->serializeTask($task, $isAdminOrManager, $employee->id)],
         ], 201);
+    }
+
+    public function updateDetails(UpdateTaskDetailsRequest $request, Task $task): JsonResponse
+    {
+        $task->update($request->only(['title', 'description', 'drive_link']));
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Tarefa atualizada.',
+            'data' => ['task' => $task->fresh()],
+        ]);
     }
 
     public function index(): View
@@ -80,6 +95,7 @@ class TaskBoardController extends Controller
                 return [
                     'id' => $column->id,
                     'title' => $column->title,
+                    'color' => $column->color,
                     'position' => $column->position,
                     'tasks' => $column->tasks->map(function ($task) use ($isAdminOrManager, $employee) {
                         return $this->serializeTask($task, $isAdminOrManager, $employee->id);
@@ -103,9 +119,13 @@ class TaskBoardController extends Controller
         return [
             'id' => $task->id,
             'title' => $task->title,
+            'description' => $task->description,
+            'drive_link' => $task->drive_link,
             'position' => $task->position,
             'employee' => ['id' => $task->employee->id, 'name' => $task->employee->name],
-            'content_type' => ['id' => $task->contentType->id, 'name' => $task->contentType->name],
+            'content_type' => $task->contentType
+                ? ['id' => $task->contentType->id, 'name' => $task->contentType->name]
+                : null,
             'due_date' => optional($task->due_date)->toDateString(),
             'checklist_total' => $task->checklistItems->count(),
             'checklist_done' => $task->checklistItems->where('is_done', true)->count(),
@@ -123,6 +143,7 @@ class TaskBoardController extends Controller
                 $column = TaskColumn::create([
                     'project_id' => $project->id,
                     'title' => $title,
+                    'color' => self::DEFAULT_COLUMN_COLORS[$index] ?? '#5b3df0',
                     'position' => $index,
                 ]);
 
