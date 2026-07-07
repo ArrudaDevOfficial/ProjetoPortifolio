@@ -46,18 +46,28 @@ Task::create([
     }
 
     public function show(Task $task)
-{
-    $task->load('project.client', 'employee', 'comments.employee', 'history.employee', 'contentType');
-    return view('tasks.show', compact('task'));
-}
+    {
+        if (!$task->project_id) {
+            return redirect()->route('tasks.boards.show', $task->column->board_id)
+                ->with('success', 'Esta tarefa pertence a um quadro independente.');
+        }
+
+        $task->load('project.client', 'employee', 'comments.employee', 'history.employee', 'contentType');
+        return view('tasks.show', compact('task'));
+    }
 
     public function edit(Task $task)
-{
-    $projects     = Project::with('client')->orderBy('title')->get();
-    $employees    = Employee::where('is_active', true)->orderBy('name')->get();
-    $contentTypes = \App\Models\ContentType::where('is_active', true)->orderBy('name')->get();
-    return view('tasks.edit', compact('task', 'projects', 'employees', 'contentTypes'));
-}
+    {
+        if (!$task->project_id) {
+            return redirect()->route('tasks.boards.show', $task->column->board_id)
+                ->with('success', 'Esta tarefa pertence a um quadro independente.');
+        }
+
+        $projects     = Project::with('client')->orderBy('title')->get();
+        $employees    = Employee::where('is_active', true)->orderBy('name')->get();
+        $contentTypes = \App\Models\ContentType::where('is_active', true)->orderBy('name')->get();
+        return view('tasks.edit', compact('task', 'projects', 'employees', 'contentTypes'));
+    }
 
     public function update(Request $request, Task $task)
     {
