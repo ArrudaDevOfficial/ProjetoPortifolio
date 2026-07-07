@@ -32,11 +32,12 @@ class DashboardController extends Controller
             $data['totalEmployees']  = Employee::count();
             $data['totalProjects']   = Project::count();
             $data['projectsAtivos']  = Project::where('status', 'Em andamento')->count();
-            $data['totalTasks']      = Task::count();
-            $data['tasksPendentes']  = Task::where('client_approval_status', 'Pendente')->count();
-            $data['tasksAprovadas']  = Task::where('client_approval_status', 'Aprovado')->count();
-            $data['tasksRejeitadas'] = Task::where('client_approval_status', 'Rejeitado')->count();
+            $data['totalTasks']      = Task::whereNotNull('project_id')->count();
+            $data['tasksPendentes']  = Task::whereNotNull('project_id')->where('client_approval_status', 'Pendente')->count();
+            $data['tasksAprovadas']  = Task::whereNotNull('project_id')->where('client_approval_status', 'Aprovado')->count();
+            $data['tasksRejeitadas'] = Task::whereNotNull('project_id')->where('client_approval_status', 'Rejeitado')->count();
             $data['recentTasks']     = Task::with('project.client', 'employee')
+                                        ->whereNotNull('project_id')
                                         ->orderBy('created_at', 'desc')
                                         ->limit(5)
                                         ->get();
@@ -45,12 +46,13 @@ class DashboardController extends Controller
                                         ->limit(5)
                                         ->get();
         } else {
-            $data['totalTasks']      = Task::where('employee_id', $user->id)->count();
-            $data['tasksPendentes']  = Task::where('employee_id', $user->id)->where('client_approval_status', 'Pendente')->count();
-            $data['tasksAprovadas']  = Task::where('employee_id', $user->id)->where('client_approval_status', 'Aprovado')->count();
-            $data['tasksRejeitadas'] = Task::where('employee_id', $user->id)->where('client_approval_status', 'Rejeitado')->count();
+            $data['totalTasks']      = Task::where('employee_id', $user->id)->whereNotNull('project_id')->count();
+            $data['tasksPendentes']  = Task::where('employee_id', $user->id)->whereNotNull('project_id')->where('client_approval_status', 'Pendente')->count();
+            $data['tasksAprovadas']  = Task::where('employee_id', $user->id)->whereNotNull('project_id')->where('client_approval_status', 'Aprovado')->count();
+            $data['tasksRejeitadas'] = Task::where('employee_id', $user->id)->whereNotNull('project_id')->where('client_approval_status', 'Rejeitado')->count();
             $data['recentTasks']     = Task::with('project.client')
                                         ->where('employee_id', $user->id)
+                                        ->whereNotNull('project_id')
                                         ->orderBy('due_date')
                                         ->limit(5)
                                         ->get();
