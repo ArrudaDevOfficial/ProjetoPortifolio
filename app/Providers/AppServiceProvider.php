@@ -22,7 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('access-project', function (Employee $employee, Project $project) {
+        Gate::define('access-project', function (Employee $employee, ?Project $project = null) {
+            if (!$project) {
+                return true;
+            }
+
             if (in_array($employee->role, ['admin', 'manager'])) {
                 return true;
             }
