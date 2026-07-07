@@ -1,6 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $project->title }}</h2>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('tasks.index') }}" class="text-gray-500 hover:text-gray-700 text-sm">← Voltar</a>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ $boardData['project']['title'] ?? $boardData['board']['name'] }}
+            </h2>
+        </div>
     </x-slot>
 
     <div

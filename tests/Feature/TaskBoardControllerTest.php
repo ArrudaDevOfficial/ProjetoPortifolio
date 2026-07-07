@@ -40,6 +40,7 @@ class TaskBoardControllerTest extends TestCase
         $firstColumn = $project->taskColumns()->orderBy('position')->first();
         $this->assertEquals('A Fazer', $firstColumn->title);
         $this->assertEquals($firstColumn->id, $existingTask->fresh()->column_id);
+        $this->assertEquals(4, $project->taskColumns()->distinct()->count('color'));
     }
 
     public function test_employee_without_a_task_on_the_project_cannot_open_the_board(): void
@@ -61,5 +62,17 @@ class TaskBoardControllerTest extends TestCase
         $response = $this->actingAs($designer)->get(route('tasks.board', $project));
 
         $response->assertOk();
+    }
+
+    public function test_board_page_shows_a_back_link_to_the_tasks_index(): void
+    {
+        $admin = Employee::factory()->create(['role' => 'admin']);
+        $project = Project::factory()->create();
+
+        $response = $this->actingAs($admin)->get(route('tasks.board', $project));
+
+        $response->assertOk();
+        $response->assertSee('Voltar');
+        $response->assertSee(route('tasks.index'), false);
     }
 }
