@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Board;
 use App\Models\Employee;
 use App\Models\Project;
 use App\Models\Task;
@@ -74,5 +75,24 @@ class TaskBoardControllerTest extends TestCase
         $response->assertOk();
         $response->assertSee('Voltar');
         $response->assertSee(route('tasks.index'), false);
+    }
+
+    public function test_index_shows_independent_boards_section(): void
+    {
+        $admin = Employee::factory()->create(['role' => 'admin']);
+        Board::create(['name' => 'Operação dos Clientes', 'color' => '#5b3df0']);
+
+        $response = $this->actingAs($admin)->get(route('tasks.index'));
+
+        $response->assertOk()->assertSee('Quadros Independentes')->assertSee('Operação dos Clientes');
+    }
+
+    public function test_index_shows_create_board_button_only_for_admin_and_manager(): void
+    {
+        $designer = Employee::factory()->create(['role' => 'designer']);
+
+        $response = $this->actingAs($designer)->get(route('tasks.index'));
+
+        $response->assertOk()->assertDontSee('Criar quadro');
     }
 }

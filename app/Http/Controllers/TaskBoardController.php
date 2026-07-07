@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreQuickTaskRequest;
 use App\Http\Requests\UpdateTaskDetailsRequest;
+use App\Models\Board;
 use App\Models\ContentType;
 use App\Models\Employee;
 use App\Models\Project;
@@ -71,7 +72,10 @@ class TaskBoardController extends Controller
             ->orderBy('title')
             ->get();
 
-        return view('tasks.index', compact('projects'));
+        $boards = Board::orderBy('name')->get();
+        $isAdminOrManager = in_array($employee->role, ['admin', 'manager']);
+
+        return view('tasks.index', compact('projects', 'boards', 'isAdminOrManager'));
     }
 
     public function show(Project $project): View
