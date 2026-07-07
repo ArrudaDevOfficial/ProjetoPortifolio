@@ -25,12 +25,16 @@ class MoveTaskRequest extends JsonFormRequest
 
     public function rules(): array
     {
-        $task = $this->route('task');
+        $column = $this->route('task')->column;
 
         return [
             'column_id' => [
                 'required',
-                Rule::exists('task_columns', 'id')->where('project_id', $task->project_id),
+                Rule::exists('task_columns', 'id')->where(function ($query) use ($column) {
+                    $column->board_id
+                        ? $query->where('board_id', $column->board_id)
+                        : $query->where('project_id', $column->project_id);
+                }),
             ],
             'position' => ['required', 'integer', 'min:0'],
         ];
