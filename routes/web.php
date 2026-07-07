@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\BoardController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\EmployeeController;
@@ -50,6 +51,7 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
         Route::prefix('tasks')->name('tasks.')->group(function () {
             Route::get('/', [TaskBoardController::class, 'index'])->name('index');
             Route::get('/board/{project}', [TaskBoardController::class, 'show'])->name('board');
+            Route::get('/boards/{board}', [BoardController::class, 'show'])->name('boards.show');
             Route::post('/quick', [TaskBoardController::class, 'quickStore'])->name('quick-store');
             Route::patch('/{task}/details', [TaskBoardController::class, 'updateDetails'])->name('details');
             Route::patch('/{task}/move', [TaskMoveController::class, 'move'])->name('move');
@@ -62,6 +64,10 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
                 Route::post('/columns', [TaskColumnController::class, 'store'])->name('columns.store');
                 Route::patch('/columns/{column}', [TaskColumnController::class, 'update'])->name('columns.update');
                 Route::delete('/columns/{column}', [TaskColumnController::class, 'destroy'])->name('columns.destroy');
+
+                Route::post('/boards', [BoardController::class, 'store'])->name('boards.store');
+                Route::patch('/boards/{board}', [BoardController::class, 'update'])->name('boards.update');
+                Route::delete('/boards/{board}', [BoardController::class, 'destroy'])->name('boards.destroy');
             });
         });
 
